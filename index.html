@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>掌門人雞蛋糕 - 線上預訂</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root { --brand-color: #e67e22; --bg-color: #fcf8f2; --text-dark: #5d4037; }
+        body { font-family: -apple-system, sans-serif; background-color: var(--bg-color); color: var(--text-dark); margin: 0; padding-bottom: 120px; }
+        .header { text-align: center; padding: 20px 0; background: white; }
+        .header h1 { margin: 0; font-size: 24px; color: var(--brand-color); }
+        
+        /* 導覽列 */
+        .category-nav { display: flex; overflow-x: auto; justify-content: center; white-space: nowrap; background: white; padding: 10px; position: sticky; top: 0; z-index: 1000; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        @media (max-width: 480px) { .category-nav { justify-content: space-around; padding: 10px 5px; } }
+        .category-nav::-webkit-scrollbar { display: none; }
+        .nav-item { padding: 8px 18px; margin: 0 5px; background: var(--bg-color); border-radius: 20px; font-size: 14px; font-weight: bold; cursor: pointer; border: 1px solid #eee; flex-shrink: 0; }
+
+        /* 菜單區 */
+        .menu-container { max-width: 600px; margin: 0 auto; padding: 15px; }
+        .card { background: white; border-radius: 15px; padding: 15px; margin-bottom: 15px; display: flex; align-items: center; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        .card img { width: 100px; height: 100px; border-radius: 15px; object-fit: cover; margin-right: 15px; background: #eee; }
+        .info { flex-grow: 1; }
+        .price { color: var(--brand-color); font-weight: bold; }
+        .controls { display: flex; align-items: center; background: #f8f8f8; border-radius: 20px; padding: 5px 10px; }
+        .controls button { background: none; border: none; color: var(--brand-color); font-size: 20px; width: 30px; cursor: pointer; }
+        .controls input { width: 35px; text-align: center; border: none; background: none; font-size: 16px; font-weight: bold; }
+
+        /* 彈出視窗 */
+        .modal { display: none; position: fixed; z-index: 2000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.6); overflow-y: auto; }
+        .modal-content { background-color: white; margin: 5% auto; padding: 25px; border-radius: 20px; width: 90%; max-width: 500px; box-sizing: border-box; }
+        .input-group { margin-bottom: 12px; }
+        .input-group label { display: block; font-weight: bold; margin-bottom: 5px; font-size: 14px; }
+        .input-group input, .input-group textarea { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 10px; font-size: 16px; box-sizing: border-box; font-family: inherit; }
+        .checkbox-group { display: flex; align-items: center; gap: 8px; margin-top: 5px; font-size: 14px; color: var(--brand-color); font-weight: bold; }
+        .checkbox-group input { width: 18px; height: 18px; }
+
+        /* 確認清單 */
+        .summary-box { background: #f9f9f9; padding: 15px; border-radius: 12px; margin: 15px 0; border-left: 5px solid var(--brand-color); }
+        .summary-item { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 15px; }
+
+        /* 底部按鈕 */
+        .footer { position: fixed; bottom: 0; width: 100%; background: white; padding: 20px; box-shadow: 0 -5px 15px rgba(0,0,0,0.1); display: flex; justify-content: space-between; align-items: center; z-index: 1000; box-sizing: border-box; }
+        .total-amount { font-size: 26px; font-weight: bold; color: var(--brand-color); }
+        #submit-btn { background: var(--text-dark); color: white; border: none; padding: 15px 35px; border-radius: 35px; font-weight: bold; font-size: 18px; cursor: pointer; }
+        
+        .btn-group { display: flex; gap: 12px; margin-top: 20px; }
+        .back-btn { flex: 1; background: #eee; border: 1px solid #ccc; padding: 15px; border-radius: 12px; font-weight: bold; font-size: 16px; color: #444; cursor: pointer; }
+        .confirm-btn { flex: 2; background: var(--brand-color); color: white; border: none; padding: 15px; border-radius: 12px; font-weight: bold; font-size: 18px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>掌門人雞蛋糕</h1>
+        <p>— 職人手作 現點現烤 —</p>
+    </div>
+
+    <div class="category-nav">
+        <div class="nav-item" onclick="scrollToCategory('雞蛋糕')">雞蛋糕</div>
+        <div class="nav-item" onclick="scrollToCategory('手作點心')">布丁</div>
+        <div class="nav-item" onclick="scrollToCategory('現烤厚片')">厚片</div>
+        <div class="nav-item" onclick="scrollToCategory('醇香飲品')">飲料</div>
+    </div>
+
+    <div class="menu-container" id="menu"></div>
+
+    <div id="infoModal" class="modal">
+        <div class="modal-content">
+            <h2 style="margin-top:0;">填寫訂購資訊</h2>
+            <div class="input-group"><label>訂購人姓名</label><input type="text" id="cust-name" placeholder="如何稱呼您？"></div>
+            <div class="input-group"><label>聯絡電話</label><input type="tel" id="cust-phone" placeholder="請輸入手機號碼"></div>
+            
+            <div class="input-group">
+                <label>取餐日期</label>
+                <input type="date" id="pick-date">
+            </div>
+            
+            <div id="time-section" class="input-group">
+                <label>取餐時間 (15:00 - 22:00)</label>
+                <input type="time" id="pick-time">
+                <div class="checkbox-group">
+                    <input type="checkbox" id="other-time-check" onchange="toggleOtherTime()">
+                    <label for="other-time-check">需預訂其他時間 (請於備註說明)</label>
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label>訂單備註</label>
+                <textarea id="order-note" rows="2" placeholder="口感需求或特殊時間說明..."></textarea>
+            </div>
+
+            <div class="btn-group">
+                <button class="back-btn" onclick="closeModal('infoModal')">取消</button>
+                <button class="confirm-btn" onclick="goToConfirm()">下一步</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="confirmModal" class="modal">
+        <div class="modal-content">
+            <h2 style="margin-top:0;">最後確認訂單</h2>
+            <div id="orderSummary" class="summary-box"></div>
+            <div id="userSummary" style="font-size:14px; line-height:1.7; color:#555; margin-bottom:15px;"></div>
+            <div class="btn-group">
+                <button class="back-btn" onclick="backToInfo()">返回修改</button>
+                <button class="confirm-btn" onclick="finalSubmit()">確認送出</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">
+        <div class="total-info">
+            <div style="font-size:12px; color:#888;">預計總金額</div>
+            <div class="total-amount">$ <span id="total-price">0</span></div>
+        </div>
+        <button id="submit-btn" onclick="openInfoModal()">確認下單</button>
+    </div>
+
+    <script>
+        const products = [
+            { id: 'original', category: '雞蛋糕', name: '原味', price: 40, desc: '純蛋糕無餡料', img: 'https://lh3.googleusercontent.com/d/1K3aUhaySPy3Ph5ElbpJBCVATXbJ70KvM' },
+            { id: 'custard', category: '雞蛋糕', name: '奶油', price: 50, desc: '甜 /卡士達餡料/暢銷NO.1', img: 'https://lh3.googleusercontent.com/d/1EI_oTuteKdhRH7Hx3nY4zS5vPLZoC9wD' },
+            { id: 'cocoa', category: '雞蛋糕', name: '可可', price: 50, desc: '甜 /牛奶可可豆/暢銷NO.2', img: 'https://lh3.googleusercontent.com/d/1ZSmN0d94nQGZpaNAawNrebyHB352-Pcj' },
+            { id: 'matcha', category: '雞蛋糕', name: '抹茶', price: 50, desc: '甜 /靜岡抹茶粉', img: 'https://lh3.googleusercontent.com/d/1IHrbmYCP-CNz-AjuvBatR6a8A7OJvduo' },
+            { id: 'redbean', category: '雞蛋糕', name: '紅豆', price: 50, desc: '甜 /紅豆牛奶餡', img: 'https://lh3.googleusercontent.com/d/1HZm7o0PME1i-zzVZqGd0B_-VfFrfzyNc'},
+            { id: 'taro', category: '雞蛋糕', name: '芋泥', price: 60, desc: '甜 /芋頭牛奶餡', img: 'https://lh3.googleusercontent.com/d/1kL2CMAR2cPTRkaFH7d7uIx3HU5jupcfE' },
+            { id: 'cheese', category: '雞蛋糕', name: '乳酪', price: 60, desc: '鹹 /莫札瑞拉起司/牽絲首選', img: 'https://lh3.googleusercontent.com/d/19VTYTTJmn-SAXSfGjT5a-GuE3KFzDbD2' },
+            { id: 'tuna', category: '雞蛋糕', name: '鮪魚', price: 60, desc: '鹹 /沒有加洋蔥或玉米', img: 'https://lh3.googleusercontent.com/d/1z3Xp-Q4HH2c2m-I3jtgEmgF3Z7zYEweJ' },
+            { id: 'pudding', category: '手作點心', name: '焦糖布丁', price: 55, desc: '濃郁蛋香，入口即化', img: '' },
+            { id: 't_strawberry', category: '現烤厚片', name: '草莓', price: 30, desc: '經典草莓醬', img: '' },
+            { id: 't_peanut', category: '現烤厚片', name: '花生', price: 40, desc: '顆粒香濃花生醬', img: '' },
+            { id: 't_choco', category: '現烤厚片', name: '巧克力', price: 40, desc: '牛奶巧克力醬', img: '' },
+            { id: 't_butter', category: '現烤厚片', name: '奶酥', price: 40, desc: '掌門人自製奶酥醬', img: '' },
+            { id: 'tea', category: '醇香飲品', name: '紅茶', price: 30, desc: '甜度微糖微冰', img: '' },
+            { id: 'milktea', category: '醇香飲品', name: '鮮奶茶', price: 45, desc: '固定微糖微冰', img: '' }
+        ];
+
+        let cart = {};
+
+        function initMenu() {
+            const menuEl = document.getElementById('menu');
+            let currentCat = ''; 
+            products.forEach(p => {
+                cart[p.id] = 0;
+                if (p.category !== currentCat) {
+                    currentCat = p.category;
+                    menuEl.innerHTML += `<h2 style="margin:25px 0 10px 5px;color:var(--text-dark);border-left:5px solid var(--brand-color);padding-left:10px;">${currentCat}</h2>`;
+                }
+                menuEl.innerHTML += `<div class="card"><img src="${p.img}" alt="${p.name}" onerror="this.src='https://via.placeholder.com/120?text=掌門人'"><div class="info"><h3>${p.name}</h3><p style="font-size:12px;color:#888;margin:5px 0;">${p.desc}</p><p class="price">$${p.price}</p></div><div class="controls"><button onclick="updateQty('${p.id}', -1)"><i class="fas fa-minus-circle"></i></button><input type="number" id="qty-${p.id}" value="0" readonly><button onclick="updateQty('${p.id}', 1)"><i class="fas fa-plus-circle"></i></button></div></div>`;
+            });
+        }
+
+        function updateQty(id, delta) {
+            const val = cart[id] + delta;
+            if (val >= 0) {
+                cart[id] = val;
+                document.getElementById(`qty-${id}`).value = val;
+                let total = 0;
+                products.forEach(p => total += cart[p.id] * p.price);
+                document.getElementById('total-price').innerText = total;
+            }
+        }
+
+        function toggleOtherTime() {
+            const isChecked = document.getElementById('other-time-check').checked;
+            const timeInput = document.getElementById('pick-time');
+            if (isChecked) {
+                timeInput.disabled = true;
+                timeInput.style.backgroundColor = "#eee";
+            } else {
+                timeInput.disabled = false;
+                timeInput.style.backgroundColor = "white";
+            }
+        }
+
+        function openInfoModal() {
+            if (document.getElementById('total-price').innerText === "0") { alert('請先選擇餐點喔！'); return; }
+            
+            // 設定日期限制（不能選過去日期）
+            const today = new Date();
+            const dateStr = today.toISOString().split('T')[0];
+            const dateInput = document.getElementById('pick-date');
+            dateInput.min = dateStr;
+            dateInput.value = dateStr;
+
+            // 設定預設時間（現在 + 10分鐘）
+            today.setMinutes(today.getMinutes() + 10);
+            document.getElementById('pick-time').value = `${String(today.getHours()).padStart(2,'0')}:${String(today.getMinutes()).padStart(2,'0')}`;
+            
+            document.getElementById('infoModal').style.display = "block";
+        }
+
+        function goToConfirm() {
+            const name = document.getElementById('cust-name').value;
+            const phone = document.getElementById('cust-phone').value;
+            const date = document.getElementById('pick-date').value;
+            const time = document.getElementById('pick-time').value;
+            const note = document.getElementById('order-note').value;
+            const isOtherTime = document.getElementById('other-time-check').checked;
+
+            if (!name || !phone || !date) { alert('請填寫完整姓名、電話與日期！'); return; }
+
+            // 時間邏輯檢查
+            if (!isOtherTime) {
+                const hour = parseInt(time.split(':')[0]);
+                if (hour < 15 || hour >= 22) { alert('營業時間為 15:00 - 22:00，如需其他時段請勾選「其他時間」並於備註說明。'); return; }
+                
+                // 檢查是否為今天且為過去時間
+                const now = new Date();
+                const selected = new Date(`${date}T${time}`);
+                if (selected < now) { alert('不能選擇過去的時間喔！'); return; }
+            } else if (!note) {
+                alert('勾選「其他時間」時，請務必在備註說明預計取餐時間！'); return;
+            }
+
+            let summaryHtml = '';
+            products.filter(p => cart[p.id] > 0).forEach(p => {
+                summaryHtml += `<div class="summary-item"><span>[${p.category}] ${p.name}</span><span>x ${cart[p.id]}</span></div>`;
+            });
+            summaryHtml += `<hr style="border:0;border-top:1px solid #ddd;margin:10px 0;"><div class="summary-item" style="font-weight:bold;color:var(--brand-color);font-size:18px;"><span>總計金額</span><span>$${document.getElementById('total-price').innerText}</span></div>`;
+            
+            document.getElementById('orderSummary').innerHTML = summaryHtml;
+            document.getElementById('userSummary').innerHTML = `👤 訂購人：${name}<br>📞 電話：${phone}<br>📅 日期：${date}<br>⏰ 時間：${isOtherTime ? '其他時間 (見備註)' : time}<br>📝 備註：${note || '無'}`;
+            
+            document.getElementById('infoModal').style.display = "none";
+            document.getElementById('confirmModal').style.display = "block";
+        }
+
+        function finalSubmit() {
+    const submitBtn = document.querySelector('#confirmModal .confirm-btn');
+    submitBtn.innerText = "傳送中...";
+    submitBtn.disabled = true;
+
+    const name = document.getElementById('cust-name').value;
+    const phone = document.getElementById('cust-phone').value;
+    const date = document.getElementById('pick-date').value;
+    const time = document.getElementById('pick-time').value;
+    const note = document.getElementById('order-note').value;
+    const isOtherTime = document.getElementById('other-time-check').checked;
+    const total = document.getElementById('total-price').innerText;
+    const orderItems = products.filter(p => cart[p.id] > 0).map(p => `${p.name}x${cart[p.id]}`).join(', ');
+
+    const data = {
+        name: name,
+        phone: phone,
+        date: date,
+        time: isOtherTime ? '其他時間' : time,
+        order: orderItems,
+        total: total,
+        note: note
+    };
+
+    // 將此網址替換成您剛才部署得到的 GAS 網址
+    const scriptURL = 'https://script.google.com/macros/s/AKfycbw9Me4u_SopdOUoV5vAONAcIowvwmYdBPJRJI-Z2jFWVvZ_On3qmkC74hQf3s7zWYNHYA/exec'
+    fetch(scriptURL, {
+        method: 'POST',
+        mode: 'no-cors',
+        body: JSON.stringify(data)
+    }).then(() => {
+        alert('【掌門人】已收到訂單！請記得準時取餐。');
+        location.reload();
+    }).catch(error => {
+        alert('抱歉，連線失敗，請檢查網路或直接致電聯繫。');
+        submitBtn.disabled = false;
+        submitBtn.innerText = "確認送出";
+    });
+}
+
+        function backToInfo() { document.getElementById('confirmModal').style.display = "none"; document.getElementById('infoModal').style.display = "block"; }
+        function closeModal(id) { document.getElementById(id).style.display = "none"; }
+        function scrollToCategory(n) { const hs = document.querySelectorAll('h2'); for (let h of hs) { if (h.innerText === n) { window.scrollTo({top: h.offsetTop - 70, behavior: 'smooth'}); break; } } }
+        window.onload = initMenu;
+    </script>
+</body>
+</html>
